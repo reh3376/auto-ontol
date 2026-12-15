@@ -22,7 +22,9 @@ on:
 
 jobs:
   lint_and_format:
-    name: Ruff Check & Format
+    # Branch protection matches a required check by job name, so this name must
+    # differ from the Ruff job in ci-python.yml.
+    name: Ruff Check & Format (MCP)
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
