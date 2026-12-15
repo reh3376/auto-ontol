@@ -93,6 +93,17 @@ def test_password_auth_passes_password_and_no_key() -> None:
     assert (warehouse, database) == ("warehouse", "db")
 
 
+def test_certificate_revocation_checks_are_requested(
+    rsa_key: rsa.RSAPrivateKey,
+) -> None:
+    """The driver stopped checking revocation by default in 4.8.0."""
+    with_password, _, _ = _parse_connection_string(_connection_string())
+    with_key, _, _ = _parse_connection_string(_keypair_connection_string(_pem(rsa_key)))
+
+    assert with_password["ocsp_fail_open"] is True
+    assert with_key["ocsp_fail_open"] is True
+
+
 def test_private_key_replaces_password(rsa_key: rsa.RSAPrivateKey) -> None:
     kwargs, _, _ = _parse_connection_string(_keypair_connection_string(_pem(rsa_key)))
 

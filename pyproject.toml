@@ -93,6 +93,7 @@ package = true
 constraint-dependencies = [
     "pyjwt>=2.15.1",  # BDSA-2026-35552 (via databricks/snowflake connectors)
     "urllib3>=2.8.0",  # BDSA-2026-35861, BDSA-2026-35864 (via requests, botocore)
+    "filelock>=4.3.0",  # 39 GitHub advisories, the last fixed in 4.3.0 (via snowflake-connector-python, which allows 4.x from 4.8.1)
 ]
 
 [[tool.uv.index]]

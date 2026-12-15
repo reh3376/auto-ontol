@@ -143,6 +143,11 @@ def _parse_connection_string(
         "database": database,
         "warehouse": warehouse,
         "login_timeout": 10,
+        # Stated, not inherited: from 4.8.0 the driver checks certificate
+        # revocation (OCSP) only when asked to. True is the mode it used by
+        # default before that -- check, and connect anyway when the responder
+        # cannot be reached.
+        "ocsp_fail_open": True,
     }
 
     # A key pair takes precedence: if one is supplied it is the credential the
