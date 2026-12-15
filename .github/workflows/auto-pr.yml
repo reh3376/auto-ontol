@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 reh3376
+# SPDX-License-Identifier: Apache-2.0
+
 # Auto-open a pull request to main whenever a non-main branch is pushed and no
 # open PR exists for it yet. Idempotent: later pushes to the same branch are no-ops.
 #

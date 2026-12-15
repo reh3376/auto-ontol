@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 reh3376
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Auto-PR for coding agents
 
 This guide is for a coding agent that works for the owner (GitHub user `reh3376`). In the auto-PR flow the agent pushes to a development branch and a GitHub Actions workflow opens the pull request to `main`. The guide explains how to work inside that flow, how to review an existing setup without changing it, and how to propose the flow for a repository that lacks it.
