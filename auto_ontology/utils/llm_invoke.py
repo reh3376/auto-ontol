@@ -11,7 +11,7 @@ import random
 import threading
 import time
 import weakref
-from typing import Iterator, Type, TypeVar
+from typing import Callable, Iterator, Type, TypeVar
 
 import requests as _requests
 from langchain_core.language_models import BaseChatModel
@@ -132,10 +132,93 @@ def limit_inflight(max_inflight: int) -> Iterator[None]:
             _refresh_inflight()
 
 
-def _inflight_guard() -> "contextlib.AbstractContextManager[object]":
-    """The active concurrency bound, or a no-op when unbounded."""
+# A concurrency bound is not a rate bound: six requests in flight that each
+# finish in half a second are 720 requests a minute. An endpoint with a
+# per-minute quota (the NVIDIA API catalog's trial tier, for one) answers that
+# with HTTP 429, and the retries below wait a few seconds, which does not
+# outlast a per-minute window -- so the call is given up and semantic
+# compilation stores a placeholder where the model step failed.
+#
+# LLM_MAX_RPM spaces request starts instead. 0 leaves requests unpaced. The
+# pace is per process: the backend and the ingestion service each keep their
+# own, so leave headroom below the endpoint's quota.
+LLM_MAX_RPM = int(os.environ.get("LLM_MAX_RPM", "0"))
+
+# How long every request holds off once the endpoint reports a rate limit.
+# Longer than the retry waits below, so a retry meets a quota that has had time
+# to recover rather than spending its remaining attempts inside the same window.
+_RATE_LIMIT_COOLDOWN_S = 20.0
+
+_RATE_LIMIT_TOKENS = ("429", "Too Many Requests")
+
+
+def _is_rate_limited(e: Exception) -> bool:
+    """Whether *e* is the endpoint refusing a request for exceeding its quota."""
+    return any(tok in str(e) for tok in _RATE_LIMIT_TOKENS) or (
+        type(e).__name__ == "RateLimitError"
+    )
+
+
+class _RequestPacer:
+    """Spaces request starts at least ``60 / rpm`` seconds apart, process-wide.
+
+    Starts are spaced evenly rather than drawn from a bucket that refills, so a
+    quiet spell is not repaid as a burst that a sliding-window quota would
+    still refuse.
+    """
+
+    def __init__(
+        self,
+        rpm: int,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._interval = 60.0 / rpm
+        self._clock = clock
+        self._sleep = sleep
+        self._lock = threading.Lock()
+        self._next_start = 0.0
+
+    def wait(self) -> None:
+        """Block until this caller's turn, reserving the slot after it."""
+        with self._lock:
+            now = self._clock()
+            start = max(now, self._next_start)
+            self._next_start = start + self._interval
+        if start > now:
+            self._sleep(start - now)
+
+    def cool_down(self, seconds: float) -> None:
+        """Hold every later request off for *seconds*."""
+        with self._lock:
+            self._next_start = max(self._next_start, self._clock() + seconds)
+
+
+_PACER: _RequestPacer | None = _RequestPacer(LLM_MAX_RPM) if LLM_MAX_RPM > 0 else None
+
+
+@contextlib.contextmanager
+def _inflight_guard() -> Iterator[None]:
+    """Hold the active concurrency bound and, when pacing is on, a request slot.
+
+    The slot is taken after the bound, so a request that queued for the bound
+    still starts on the pace instead of in a burst with the others released
+    alongside it. A rate-limit reply raised inside the block starts a cool-down
+    that the caller's own retry then waits out here.
+    """
     semaphore = _INFLIGHT
-    return semaphore if semaphore is not None else contextlib.nullcontext()
+    pacer = _PACER
+    with semaphore if semaphore is not None else contextlib.nullcontext():
+        if pacer is None:
+            yield
+            return
+        pacer.wait()
+        try:
+            yield
+        except Exception as e:
+            if _is_rate_limited(e):
+                pacer.cool_down(_RATE_LIMIT_COOLDOWN_S)
+            raise
 
 
 # Substrings that indicate a transient, retryable server condition.

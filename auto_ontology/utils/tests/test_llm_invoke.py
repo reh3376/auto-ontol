@@ -234,6 +234,130 @@ def test_an_exception_inside_the_block_still_releases_the_bound() -> None:
     assert _bound() is None
 
 
+class _FakeTime:
+    """A clock that only moves when something sleeps on it."""
+
+    def __init__(self) -> None:
+        self.now = 100.0
+        self.sleeps: list[float] = []
+
+    def clock(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def _pacer(fake: _FakeTime, rpm: int) -> llm_invoke._RequestPacer:
+    return llm_invoke._RequestPacer(rpm, clock=fake.clock, sleep=fake.sleep)
+
+
+def test_pacer_spaces_request_starts_evenly() -> None:
+    fake = _FakeTime()
+    pacer = _pacer(fake, rpm=30)
+    starts: list[float] = []
+    for _ in range(4):
+        pacer.wait()
+        starts.append(fake.now)
+    assert starts == [100.0, 102.0, 104.0, 106.0]
+
+
+def test_pacer_does_not_repay_a_quiet_spell_as_a_burst() -> None:
+    fake = _FakeTime()
+    pacer = _pacer(fake, rpm=30)
+    pacer.wait()
+    fake.now += 60.0  # a minute with no requests
+    pacer.wait()
+    pacer.wait()
+    assert fake.sleeps == [2.0]
+
+
+def test_pacer_hands_concurrent_callers_distinct_slots() -> None:
+    """Eight threads asking at once must come out one interval apart, not together."""
+    lock = threading.Lock()
+    waits: list[float] = []
+
+    def record(seconds: float) -> None:
+        with lock:
+            waits.append(seconds)
+
+    pacer = llm_invoke._RequestPacer(60, clock=lambda: 100.0, sleep=record)
+    threads = [threading.Thread(target=pacer.wait) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(10)
+
+    # The first caller starts at once; the other seven wait 1s, 2s, ... 7s.
+    assert sorted(waits) == [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]
+
+
+def test_guard_does_not_pace_when_no_rate_is_configured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(llm_invoke, "_PACER", None)
+    with llm_invoke.limit_inflight(2):
+        with llm_invoke._inflight_guard():
+            assert llm_invoke._INFLIGHT is not None
+            # The bound is held for the block: one of its two permits is taken.
+            assert llm_invoke._INFLIGHT._value == 1  # type: ignore[attr-defined]
+        assert llm_invoke._INFLIGHT._value == 2  # type: ignore[attr-defined]
+
+
+def test_guard_cools_down_after_a_rate_limit_reply(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = _FakeTime()
+    monkeypatch.setattr(llm_invoke, "_PACER", _pacer(fake, rpm=60))
+
+    with pytest.raises(Exception, match="429"):
+        with llm_invoke._inflight_guard():
+            raise Exception("[429] Too Many Requests")
+    with llm_invoke._inflight_guard():
+        pass
+
+    assert fake.sleeps == [llm_invoke._RATE_LIMIT_COOLDOWN_S]
+
+
+def test_guard_keeps_the_normal_pace_after_any_other_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = _FakeTime()
+    monkeypatch.setattr(llm_invoke, "_PACER", _pacer(fake, rpm=60))
+
+    with pytest.raises(ValueError):
+        with llm_invoke._inflight_guard():
+            raise ValueError("schema did not validate")
+    with llm_invoke._inflight_guard():
+        pass
+
+    assert fake.sleeps == [1.0]
+
+
+def test_a_rate_limited_call_is_retried_only_after_the_cool_down(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The retry's own short wait must not put it back inside the same window."""
+    fake = _FakeTime()
+    monkeypatch.setattr(llm_invoke, "_PACER", _pacer(fake, rpm=60))
+    monkeypatch.setattr(llm_invoke.time, "sleep", fake.sleep)  # the retry backoff
+    started_at: list[float] = []
+
+    def invoke(_messages: list[BaseMessage]) -> str:
+        started_at.append(fake.now)
+        if len(started_at) == 1:
+            raise Exception("[429] Too Many Requests")
+        return "ok"
+
+    llm = MagicMock()
+    llm.invoke.side_effect = invoke
+
+    assert llm_invoke.invoke_with_retry(llm, [HumanMessage(content="hi")]) == "ok"
+    assert started_at[0] == 100.0
+    assert started_at[1] == pytest.approx(100.0 + llm_invoke._RATE_LIMIT_COOLDOWN_S)
+
+
 class _Schema:
     """Stand-in schema; the structured-invoke mock never validates it."""
 
