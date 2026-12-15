@@ -388,15 +388,8 @@
                             "format": "date-time"
                           },
                           "response": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "Null while the answer is still streaming."
+                            "description": "Null while the answer is still streaming.",
+                            "type": ["string", "null"]
                           },
                           "response_timestamp": {
                             "anyOf": [
@@ -410,14 +403,7 @@
                             ]
                           },
                           "sql": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["string", "null"]
                           },
                           "user": {
                             "type": "object",
@@ -432,15 +418,8 @@
                                 "type": "string"
                               },
                               "image": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "description": "The account's photo, if one is set."
+                                "description": "The account's photo, if one is set.",
+                                "type": ["string", "null"]
                               },
                               "role": {
                                 "type": "string",
@@ -522,25 +501,11 @@
                         "type": "string"
                       },
                       "name": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
+                        "type": ["string", "null"]
                       },
                       "start": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "description": "First characters of the token, e.g. `auto_ontology_a1b2c3`."
+                        "description": "First characters of the token, e.g. `auto_ontology_a1b2c3`.",
+                        "type": ["string", "null"]
                       },
                       "enabled": {
                         "type": "boolean"
@@ -647,25 +612,11 @@
                       "type": "string"
                     },
                     "name": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": ["string", "null"]
                     },
                     "start": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "First characters of the token, e.g. `auto_ontology_a1b2c3`."
+                      "description": "First characters of the token, e.g. `auto_ontology_a1b2c3`.",
+                      "type": ["string", "null"]
                     },
                     "enabled": {
                       "type": "boolean"
@@ -968,14 +919,7 @@
                     "minLength": 1
                   },
                   "evidence": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": ["string", "null"]
                   },
                   "conversation_id": {
                     "anyOf": [
@@ -990,24 +934,10 @@
                     ]
                   },
                   "target_db": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": ["string", "null"]
                   },
                   "prediction": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": ["boolean", "null"]
                   }
                 },
                 "required": ["question"]
@@ -2872,26 +2802,12 @@
                             "type": "string"
                           },
                           "sql_code": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "SQL the assistant produced, when it produced any."
+                            "description": "SQL the assistant produced, when it produced any.",
+                            "type": ["string", "null"]
                           },
                           "sql_response": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ],
-                            "description": "Serialised result table / chart payload for the bubble."
+                            "description": "Serialised result table / chart payload for the bubble.",
+                            "type": ["string", "null"]
                           },
                           "created_at": {
                             "type": "string",
@@ -3089,24 +3005,10 @@
                     "type": "string"
                   },
                   "sql_code": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": ["string", "null"]
                   },
                   "sql_response": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": ["string", "null"]
                   }
                 },
                 "required": ["role"]
@@ -3149,26 +3051,12 @@
                       "type": "string"
                     },
                     "sql_code": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "SQL the assistant produced, when it produced any."
+                      "description": "SQL the assistant produced, when it produced any.",
+                      "type": ["string", "null"]
                     },
                     "sql_response": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "Serialised result table / chart payload for the bubble."
+                      "description": "Serialised result table / chart payload for the bubble.",
+                      "type": ["string", "null"]
                     },
                     "created_at": {
                       "type": "string",
@@ -5159,14 +5047,7 @@
                             "type": "string"
                           },
                           "url": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": ["string", "null"]
                           }
                         },
                         "required": [
@@ -7092,24 +6973,10 @@
                       "type": "string"
                     },
                     "userinfo_endpoint": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": ["string", "null"]
                     },
                     "jwks_uri": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": ["string", "null"]
                     },
                     "discovery_endpoint": {
                       "type": "string",
