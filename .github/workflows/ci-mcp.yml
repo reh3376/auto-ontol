@@ -9,8 +9,11 @@ name: MCP CI
 # no database drivers, no model tooling, and no NGC access, and installs in
 # seconds.
 on:
+  # Every branch: auto-pr.yml opens pull requests with GITHUB_TOKEN, which does
+  # not start `pull_request` workflows, so the checks come from the push run.
+  # `pull_request` stays for forks; each job's `if` skips same-repository ones.
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
     paths:
@@ -20,6 +23,7 @@ on:
 jobs:
   lint_and_format:
     name: Ruff Check & Format
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -43,6 +47,7 @@ jobs:
 
   test:
     name: Tests
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -67,6 +72,7 @@ jobs:
 
   packaging:
     name: Wheel installs and runs standalone
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

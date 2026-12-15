@@ -5,8 +5,11 @@
 name: Auto Ontology CI
 
 on:
+  # Every branch: auto-pr.yml opens pull requests with GITHUB_TOKEN, which does
+  # not start `pull_request` workflows, so the checks come from the push run.
+  # `pull_request` stays for forks; each job's `if` skips same-repository ones.
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
     paths:
@@ -23,6 +26,7 @@ on:
 jobs:
   lint_and_format:
     name: Ruff Check & Format
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
 
     steps:
@@ -51,6 +55,7 @@ jobs:
 
   build_image:
     name: Build Auto Ontology Server image
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     # The `secrets` context is not allowed in `if:` expressions, so surface the
     # NGC key as an env var and gate the nvcr.io login on that instead. The
@@ -95,6 +100,7 @@ jobs:
 
   tests:
     name: Pytest (with Postgres fixtures)
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
 
     # pgvector, not plain postgres: the vector store creates its collections
