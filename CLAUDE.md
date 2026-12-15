@@ -40,16 +40,43 @@ In [`frontend/CLAUDE.md`](./frontend/CLAUDE.md), loaded when working under `fron
 
 ## Git
 
-- Commit messages: concise imperative style, no `Co-Authored-By` trailers.
-- Sign off every commit (`git commit -s`). The `DCO` check fails a PR to `main` if any commit lacks a `Signed-off-by:` trailer. The check skips merge commits and commits whose author email is a `[bot]@users.noreply.github.com` address, so it does not guarantee a sign-off on every commit.
-- Branch from `main`.
+- Work on your development branch (Claude Code: `claude-dev01`), never on `main`.
+- Commit messages: concise imperative style, ending with a `Co-Authored-By:` trailer that names the model that wrote the commit. `auto-pr.yml` reads the trailer to name the model on the pull request; without it the pull request says "unknown model".
+- Sign off every commit (`git commit -s`). The `DCO` check fails a branch if any commit it adds to `main` lacks a `Signed-off-by:` trailer. The check skips merge commits and commits whose author email is a `[bot]@users.noreply.github.com` address, so it does not guarantee a sign-off on every commit.
 
-### Opening a PR
+### Pull requests
 
-**A PR is not done until every GitHub Actions workflow passes.** After opening
-one, poll `gh pr checks <number>` until no check is pending, then fix whatever
-failed and push again — repeat until the run is green. Report the final state
-honestly; do not hand back a PR with unexamined or failing checks.
+**Never open a pull request yourself.** Push the branch, and
+`.github/workflows/auto-pr.yml` opens the pull request to `main` as
+`github-actions[bot]`. Your `gh` and `git` are logged in as the repository's
+owner, so a pull request you open is authored by the owner, and GitHub does not
+let an author approve their own pull request. That rules out `gh pr create`,
+the REST and GraphQL calls, the button on github.com, and any skill or command
+that opens one (`/ship`, `/commit-push-pr`). Never merge, approve, enable
+auto-merge or approve waiting workflow runs either: those are the owner's acts.
+[`docs/auto-pr-for-coding-agents.md`](./docs/auto-pr-for-coding-agents.md)
+explains the flow and how to recover from a pull request opened by mistake. It
+was written for the owner's forge repository; where it and this file differ,
+this file wins.
+
+1. Run the local checks below.
+2. Confirm no pull request is open from the branch:
+   `gh api 'repos/reh3376/auto-ontol/pulls?state=open&head=reh3376:<branch>' --jq length`
+   prints `0`. Never push to a branch whose pull request is open. The one
+   exception, on the owner's word each time: a correcting push to a pull request
+   that is not approved and has a failing check.
+3. `git push origin <branch>`, and nothing else.
+4. Confirm the pull request exists and its author is `github-actions[bot]`
+   (`gh api repos/reh3376/auto-ontol/pulls/<n> --jq .user.login`), then replace
+   its placeholder body with a summary of the change
+   (`gh pr edit <n> --body-file <file>`).
+5. **A PR is not done until every check passes.** CI runs on the push, not on
+   the pull request, and its checks attach to the branch's head commit. Poll
+   `gh pr checks <n>` until none is pending. Report the final state honestly; if
+   a check failed, report the cause and wait for the owner's word (step 2).
+6. Tell the owner the number and the link. The owner reviews, approves and
+   merges, then says "pr N merged". Confirm the merge and fast-forward the
+   branch: `git fetch origin && git merge --ff-only origin/main`.
 
 Run these locally first — they are the same gates CI applies, and catching a
 failure here costs seconds instead of a CI round-trip:

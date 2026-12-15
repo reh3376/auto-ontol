@@ -5,8 +5,11 @@
 name: OpenAPI CI
 
 on:
+  # Every branch: auto-pr.yml opens pull requests with GITHUB_TOKEN, which does
+  # not start `pull_request` workflows, so the checks come from the push run.
+  # `pull_request` stays for forks; each job's `if` skips same-repository ones.
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
     paths:
@@ -29,6 +32,7 @@ jobs:
   # backend spec, so this job needs Node only — no Python, no running server.
   public_spec:
     name: Public spec is up to date
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -68,6 +72,7 @@ jobs:
   # is the expensive one; it only guards the internal spec it produces.
   backend_spec:
     name: Backend spec is up to date
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
